@@ -8,7 +8,7 @@ compatibility_date = "2025-04-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "transit-rules-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "1f279eed-8d00-4a9a-b19e-a14b5f755080"
 
 # Non-secret environment variables for the site-only RAG chatbot
 # Set LLM_API_KEY as an encrypted secret via:
