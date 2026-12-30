@@ -25,6 +25,9 @@ CREATE TABLE IF NOT EXISTS rules (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (
     status IN ('pending', 'approved', 'archived')
   ),
+  verification_status TEXT NOT NULL DEFAULT 'verified' CHECK (
+    verification_status IN ('verified', 'needs_verification')
+  ),
   last_verified_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

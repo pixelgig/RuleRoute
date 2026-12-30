@@ -92,19 +92,27 @@ const categoryCounts = RULE_CATEGORIES.reduce<Record<string, number>>((acc, cat)
 
   <!-- Rules Grid -->
   <section class="max-w-6xl mx-auto px-4 py-8">
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
       <h2 id="rules-heading" class="text-sm font-bold uppercase tracking-wider text-slate-500">
         All Verified Rules ({SEED_RULES.length})
       </h2>
-      <span class="text-xs text-slate-500">
-        Showing approved rules only
-      </span>
+      <div class="flex items-center gap-3 text-xs text-slate-600">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+          Verified
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+          Needs Verification (auto-published)
+        </span>
+      </div>
     </div>
 
     <div id="rules-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
       {SEED_RULES.map((rule) => (
         <article
           class="rule-card group rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-emerald-400 hover:shadow-sm transition-all flex flex-col"
+          data-slug={rule.slug}
           data-category={rule.category}
           data-search={`${rule.title} ${rule.rule_ref} ${rule.category} ${rule.summary_plain} ${rule.old_rule_note || ''}`.toLowerCase()}
         >
@@ -112,10 +120,8 @@ const categoryCounts = RULE_CATEGORIES.reduce<Record<string, number>>((acc, cat)
             <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
               {rule.category}
             </span>
-            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
-              <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
               Verified {rule.last_verified_at}
             </span>
           </div>
@@ -200,10 +206,119 @@ const categoryCounts = RULE_CATEGORIES.reduce<Record<string, number>>((acc, cat)
   const searchInput = document.getElementById('rule-search') as HTMLInputElement | null;
   const heading = document.getElementById('rules-heading');
   const emptyState = document.getElementById('rules-empty');
+  const grid = document.getElementById('rules-grid');
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.rule-card'));
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.category-tab'));
+  const existingSlugs = new Set(cards.map((c) => c.dataset.slug || ''));
 
   let activeCategory = 'All';
+
+  interface LiveRule {
+    slug: string;
+    category: string;
+    title: string;
+    rule_ref: string;
+    effective_date: string;
+    summary_plain: string;
+    old_rule_note: string | null;
+    source_url: string;
+    verification_status?: 'verified' | 'needs_verification';
+    last_verified_at: string;
+  }
+
+  function createRuleCard(rule: LiveRule): HTMLElement {
+    const isVerified = rule.verification_status !== 'needs_verification';
+    const card = document.createElement('article');
+    card.className = 'rule-card group rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-emerald-400 hover:shadow-sm transition-all flex flex-col';
+    card.dataset.slug = rule.slug;
+    card.dataset.category = rule.category;
+    card.dataset.search = `${rule.title} ${rule.rule_ref} ${rule.category} ${rule.summary_plain} ${rule.old_rule_note || ''}`.toLowerCase();
+
+    const top = document.createElement('div');
+    top.className = 'flex flex-wrap items-center justify-between gap-2 mb-2.5';
+
+    const catBadge = document.createElement('span');
+    catBadge.className = 'inline-flex items-center rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700';
+    catBadge.textContent = rule.category;
+
+    const statusBadge = document.createElement('span');
+    statusBadge.className = isVerified
+      ? 'inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800'
+      : 'inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900';
+
+    const dot = document.createElement('span');
+    dot.className = isVerified
+      ? 'h-2 w-2 rounded-full bg-emerald-500'
+      : 'h-2 w-2 rounded-full bg-amber-400';
+
+    statusBadge.appendChild(dot);
+    statusBadge.appendChild(
+      document.createTextNode(isVerified ? `Verified ${rule.last_verified_at}` : 'Needs Verification')
+    );
+
+    top.appendChild(catBadge);
+    top.appendChild(statusBadge);
+    card.appendChild(top);
+
+    const h3 = document.createElement('h3');
+    h3.className = 'text-base font-bold text-slate-900 leading-snug group-hover:text-emerald-800 transition-colors';
+    const titleLink = document.createElement('a');
+    titleLink.href = rule.source_url;
+    titleLink.target = '_blank';
+    titleLink.rel = 'noopener noreferrer';
+    titleLink.className = 'hover:underline';
+    titleLink.textContent = rule.title;
+    h3.appendChild(titleLink);
+    card.appendChild(h3);
+
+    const ref = document.createElement('p');
+    ref.className = 'mt-1 text-xs font-mono font-medium text-slate-500';
+    ref.textContent = `${rule.rule_ref} • Effective ${rule.effective_date}`;
+    card.appendChild(ref);
+
+    const summary = document.createElement('p');
+    summary.className = 'mt-3 text-sm text-slate-600 leading-relaxed line-clamp-3 flex-1';
+    summary.textContent = rule.summary_plain;
+    card.appendChild(summary);
+
+    const footer = document.createElement('div');
+    footer.className = 'mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-semibold';
+    const note = document.createElement('span');
+    note.className = 'text-amber-700';
+    note.textContent = isVerified ? 'Verified rule' : 'Auto-published from official portal';
+    const src = document.createElement('a');
+    src.href = rule.source_url;
+    src.target = '_blank';
+    src.rel = 'noopener noreferrer';
+    src.className = 'text-slate-600 hover:text-slate-900 underline underline-offset-2';
+    src.textContent = 'Official Source ↗';
+    footer.appendChild(note);
+    footer.appendChild(src);
+    card.appendChild(footer);
+
+    return card;
+  }
+
+  // Pull any newly auto-published official updates live from D1
+  fetch('/api/rules')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!data || !Array.isArray(data.rules) || !grid) return;
+      let added = 0;
+      for (const rule of data.rules as LiveRule[]) {
+        if (!existingSlugs.has(rule.slug)) {
+          existingSlugs.add(rule.slug);
+          const el = createRuleCard(rule);
+          grid.prepend(el);
+          cards.unshift(el);
+          added += 1;
+        }
+      }
+      if (added > 0) applyFilter();
+    })
+    .catch(() => {
+      // Offline / static preview safely keeps seeded cards
+    });
 
   function applyFilter() {
     const query = (searchInput?.value || '').trim().toLowerCase();

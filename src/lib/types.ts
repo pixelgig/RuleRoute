@@ -6,6 +6,8 @@ export type RuleCategory =
 
 export type RuleStatus = 'pending' | 'approved' | 'archived';
 
+export type VerificationStatus = 'verified' | 'needs_verification';
+
 export interface RuleRecord {
   id: number;
   slug: string;
@@ -18,6 +20,7 @@ export interface RuleRecord {
   old_rule_note: string | null;
   source_url: string;
   status: RuleStatus;
+  verification_status?: VerificationStatus;
   last_verified_at: string;
 }
 

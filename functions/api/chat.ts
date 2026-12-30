@@ -15,6 +15,7 @@ interface MatchedRuleRow {
   summary_hindi: string | null;
   old_rule_note: string | null;
   source_url: string;
+  verification_status: 'verified' | 'needs_verification';
   last_verified_at: string;
   rank: number;
 }
@@ -58,6 +59,7 @@ function buildContextBlock(rows: MatchedRuleRow[], includeHindi: boolean): strin
         `[${idx + 1}] Title: ${r.title}`,
         `Category: ${r.category}`,
         `Rule/Circular Ref: ${r.rule_ref}`,
+        `Verification Status: ${r.verification_status === 'needs_verification' ? 'Needs Verification (auto-published from official portal)' : 'Verified'}`,
         `Effective Date: ${r.effective_date}`,
         `Last Verified: ${r.last_verified_at}`,
         `Site Path: /rules/${r.slug}`,
@@ -129,6 +131,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
        r.summary_hindi,
        r.old_rule_note,
        r.source_url,
+       r.verification_status,
        r.last_verified_at,
        bm25(rules_fts) AS rank
      FROM rules_fts
@@ -198,6 +201,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         category: r.category,
         effective_date: r.effective_date,
         source_url: r.source_url,
+        verification_status: r.verification_status || 'verified',
       }));
 
   const payload: ChatResponse = {

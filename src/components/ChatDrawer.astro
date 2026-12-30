@@ -229,6 +229,7 @@
     category: string;
     effective_date: string;
     source_url: string;
+    verification_status?: 'verified' | 'needs_verification';
   }
 
   function appendBotBubble(answer: string, citations: Citation[], grounded: boolean) {
@@ -260,8 +261,19 @@
         const row = document.createElement('div');
         row.className = 'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs';
 
+        const isVerified = c.verification_status !== 'needs_verification';
+        const dot = document.createElement('span');
+        dot.className = isVerified
+          ? 'inline-block h-2 w-2 rounded-full bg-emerald-500 shrink-0'
+          : 'inline-block h-2 w-2 rounded-full bg-amber-400 shrink-0';
+        dot.title = isVerified ? 'Verified' : 'Needs Verification (auto-published)';
+
         const siteLink = document.createElement('a');
-        siteLink.href = `/rules/${encodeURIComponent(c.slug)}`;
+        siteLink.href = isVerified ? `/rules/${encodeURIComponent(c.slug)}` : c.source_url;
+        if (!isVerified) {
+          siteLink.target = '_blank';
+          siteLink.rel = 'noopener noreferrer';
+        }
         siteLink.className = 'font-medium text-emerald-700 hover:underline';
         siteLink.textContent = `${c.rule_ref} →`;
 
@@ -270,8 +282,9 @@
         pdfLink.target = '_blank';
         pdfLink.rel = 'noopener noreferrer';
         pdfLink.className = 'text-slate-500 hover:text-slate-800 underline underline-offset-2';
-        pdfLink.textContent = 'Official PDF/Portal';
+        pdfLink.textContent = isVerified ? 'Official PDF/Portal' : 'Needs Verification • Official Source';
 
+        row.appendChild(dot);
         row.appendChild(siteLink);
         row.appendChild(pdfLink);
         citeBox.appendChild(row);

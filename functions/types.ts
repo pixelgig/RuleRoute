@@ -24,6 +24,7 @@ export interface ChatCitation {
   category: string;
   effective_date: string;
   source_url: string;
+  verification_status: 'verified' | 'needs_verification';
 }
 
 export interface ChatResponse {

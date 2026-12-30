@@ -19,7 +19,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const rule = await env.DB.prepare(
       `SELECT id, slug, category, title, rule_ref, effective_date,
               summary_plain, summary_hindi, old_rule_note, source_url,
-              status, last_verified_at
+              status, verification_status, last_verified_at
        FROM rules
        WHERE slug = ? AND status = 'approved'
        LIMIT 1`
@@ -50,7 +50,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const { results } = await env.DB.prepare(
       `SELECT r.id, r.slug, r.category, r.title, r.rule_ref, r.effective_date,
               r.summary_plain, r.summary_hindi, r.old_rule_note, r.source_url,
-              r.status, r.last_verified_at
+              r.status, r.verification_status, r.last_verified_at
        FROM rules_fts
        JOIN rules r ON r.id = rules_fts.rowid
        WHERE rules_fts MATCH ?
@@ -70,7 +70,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const { results } = await env.DB.prepare(
       `SELECT id, slug, category, title, rule_ref, effective_date,
               summary_plain, summary_hindi, old_rule_note, source_url,
-              status, last_verified_at
+              status, verification_status, last_verified_at
        FROM rules
        WHERE status = 'approved' AND category = ?
        ORDER BY effective_date DESC, id DESC`
@@ -84,7 +84,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const { results } = await env.DB.prepare(
     `SELECT id, slug, category, title, rule_ref, effective_date,
             summary_plain, summary_hindi, old_rule_note, source_url,
-            status, last_verified_at
+            status, verification_status, last_verified_at
      FROM rules
      WHERE status = 'approved'
      ORDER BY category ASC, effective_date DESC`

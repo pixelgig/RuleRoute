@@ -9,8 +9,8 @@
  *
  * Guardrails:
  *   - Deduplicates every detected item in D1 `feed_log` via SHA-256 `item_hash`.
- *   - NEVER auto-publishes live law: inserts LLM-summarized drafts into `rules`
- *     with `status = 'pending'` for manual human verification.
+ *   - Auto-publishes items from official portals with `status = 'approved'` and
+ *     `verification_status = 'needs_verification'` (yellow dot on site until reviewed).
  *
  * Usage:
  *   node scripts/watch-updates.mjs
@@ -19,6 +19,7 @@
 
 import crypto from 'node:crypto';
 import https from 'node:https';
+import { execFileSync } from 'node:child_process';
 
 const DRY_RUN = process.argv.includes('--dry-run');
 
@@ -321,6 +322,15 @@ function fetchWithLenientHttps(url, timeoutMs = 15000) {
   });
 }
 
+function fetchWithCurl(url, timeoutSec = 15) {
+  const html = execFileSync(
+    'curl',
+    ['-fsSL', '--max-time', String(timeoutSec), '-A', 'RuleRouteBot/1.0 (+https://ruleroute.pages.dev)', url],
+    { encoding: 'utf8', maxBuffer: 5 * 1024 * 1024 }
+  );
+  return { ok: true, status: 200, text: () => Promise.resolve(html) };
+}
+
 async function fetchSourceCandidates(source) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
@@ -336,9 +346,13 @@ async function fetchSourceCandidates(source) {
         },
       });
     } catch (fetchErr) {
-      // Some legacy .gov.in servers return non-standard HTTP header tokens rejected by undici
+      // Some legacy .gov.in servers (e.g. ewaybillgst.gov.in) return non-standard HTTP header tokens rejected by undici/llhttp
       if (String(fetchErr.cause?.message || fetchErr.message).includes('Invalid header token')) {
-        res = await fetchWithLenientHttps(source.url, 15000);
+        try {
+          res = await fetchWithLenientHttps(source.url, 15000);
+        } catch {
+          res = fetchWithCurl(source.url, 15);
+        }
       } else {
         throw fetchErr;
       }
@@ -415,12 +429,12 @@ async function main() {
       const draft = await summarizeWithLLM(item, source);
       const uniqueSlug = `${slugify(draft.title)}-${item.item_hash.slice(0, 8)}`;
 
-      // 4. Insert into rules with status = 'pending' (NEVER auto-publish)
+      // 4. Auto-publish immediately with yellow "needs_verification" badge
       await d1Query(
         `INSERT OR IGNORE INTO rules (
            slug, category, title, rule_ref, effective_date,
-           summary_plain, summary_hindi, old_rule_note, source_url, status
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+           summary_plain, summary_hindi, old_rule_note, source_url, status, verification_status
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'needs_verification')`,
         [
           uniqueSlug,
           draft.category,
@@ -435,11 +449,11 @@ async function main() {
       );
 
       totalInserted += 1;
-      console.log(`  [PENDING] Inserted draft: ${uniqueSlug} (${item.matched_keyword})`);
+      console.log(`  [AUTO-PUBLISHED / NEEDS VERIFICATION] ${uniqueSlug} (${item.matched_keyword})`);
     }
   }
 
-  console.log(`Done. Matched: ${totalMatched}, Newly queued as pending: ${totalInserted}.`);
+  console.log(`Done. Matched: ${totalMatched}, Newly auto-published (needs_verification): ${totalInserted}.`);
 }
 
 main().catch((err) => {
