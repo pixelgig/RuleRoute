@@ -18,6 +18,7 @@
  */
 
 import crypto from 'node:crypto';
+import https from 'node:https';
 
 const DRY_RUN = process.argv.includes('--dry-run');
 
@@ -39,13 +40,13 @@ const ALLOWED_CATEGORIES = new Set([
 const SOURCES = [
   {
     name: 'ewaybillgst.gov.in',
-    url: 'https://ewaybillgst.gov.in/MainMenu/EwbOverview.aspx',
+    url: 'https://ewaybillgst.gov.in/',
     keywords: [], // All updates/advisories on the e-Way Bill portal are in scope
     defaultCategory: 'e-Way Bill',
   },
   {
     name: 'cbic-gst.gov.in',
-    url: 'https://cbic-gst.gov.in/central-tax-notifications.html',
+    url: 'https://cbic-gst.gov.in/',
     keywords: ['138', 'e-way bill', '129', 'detention', 'transporter', 'gta', 'consignment'],
     defaultCategory: 'Tax Invoice & LR',
   },
@@ -248,18 +249,65 @@ async function summarizeWithLLM(item, source) {
   }
 }
 
+function fetchWithLenientHttps(url, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      {
+        timeout: timeoutMs,
+        insecureHTTPParser: true,
+        headers: {
+          'User-Agent': 'RuleRouteBot/1.0 (+https://ruleroute.pages.dev; compliance tracker)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
+      },
+      (res) => {
+        if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+          res.resume();
+          const nextUrl = resolveUrl(res.headers.location, url);
+          fetchWithLenientHttps(nextUrl, timeoutMs).then(resolve, reject);
+          return;
+        }
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () => {
+          resolve({
+            ok: (res.statusCode || 0) >= 200 && (res.statusCode || 0) < 300,
+            status: res.statusCode || 0,
+            text: () => Promise.resolve(Buffer.concat(chunks).toString('utf8')),
+          });
+        });
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy(new Error(`Request timed out after ${timeoutMs}ms`));
+    });
+    req.on('error', reject);
+  });
+}
+
 async function fetchSourceCandidates(source) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
-    const res = await fetch(source.url, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'RuleRouteBot/1.0 (+https://ruleroute.pages.dev; compliance tracker)',
-        Accept: 'text/html,application/xhtml+xml',
-      },
-    });
+    let res;
+    try {
+      res = await fetch(source.url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'RuleRouteBot/1.0 (+https://ruleroute.pages.dev; compliance tracker)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
+      });
+    } catch (fetchErr) {
+      // Some legacy .gov.in servers return non-standard HTTP header tokens rejected by undici
+      if (String(fetchErr.cause?.message || fetchErr.message).includes('Invalid header token')) {
+        res = await fetchWithLenientHttps(source.url, 15000);
+      } else {
+        throw fetchErr;
+      }
+    }
 
     if (!res.ok) {
       console.warn(`[${source.name}] HTTP ${res.status} — skipping.`);
