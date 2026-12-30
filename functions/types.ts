@@ -1,8 +1,12 @@
 export interface Env {
   DB: D1Database;
-  LLM_BASE_URL: string;
-  LLM_API_KEY: string;
-  LLM_MODEL: string;
+  LLM_BASE_URL?: string;
+  LLM_API_KEY?: string;
+  LLM_API_KEYS?: string;
+  LLM_MODEL?: string;
+  LLM_FALLBACK_BASE_URL?: string;
+  LLM_FALLBACK_API_KEY?: string;
+  LLM_FALLBACK_MODEL?: string;
 }
 
 export type ChatMode = 'dispatcher' | 'driver';

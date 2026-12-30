@@ -27,8 +27,27 @@ const CF_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || '';
 const CF_D1_DB_ID = process.env.CLOUDFLARE_D1_DATABASE_ID || '';
 
 const LLM_BASE_URL = (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
-const LLM_API_KEY = process.env.LLM_API_KEY || '';
 const LLM_MODEL = process.env.LLM_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
+const LLM_FALLBACK_BASE_URL = (process.env.LLM_FALLBACK_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+const LLM_FALLBACK_MODEL = process.env.LLM_FALLBACK_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
+
+function splitKeys(raw) {
+  if (!raw) return [];
+  return raw.split(/[\s,]+/).map((k) => k.trim()).filter(Boolean);
+}
+
+const LLM_TARGETS = [
+  ...[...splitKeys(process.env.LLM_API_KEYS), ...splitKeys(process.env.LLM_API_KEY)].map((apiKey) => ({
+    baseUrl: LLM_BASE_URL,
+    apiKey,
+    model: LLM_MODEL,
+  })),
+  ...splitKeys(process.env.LLM_FALLBACK_API_KEY).map((apiKey) => ({
+    baseUrl: LLM_FALLBACK_BASE_URL,
+    apiKey,
+    model: LLM_FALLBACK_MODEL,
+  })),
+];
 
 const ALLOWED_CATEGORIES = new Set([
   'e-Way Bill',
@@ -153,7 +172,7 @@ async function d1Query(sql, params = []) {
 async function summarizeWithLLM(item, source) {
   const today = new Date().toISOString().slice(0, 10);
 
-  if (!LLM_API_KEY) {
+  if (LLM_TARGETS.length === 0) {
     return {
       category: source.defaultCategory,
       title: item.title.slice(0, 180),
@@ -177,30 +196,48 @@ async function summarizeWithLLM(item, source) {
     'old_rule_note (null unless clearly indicated in the title).',
   ].join(' ');
 
-  const res = await fetch(`${LLM_BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${LLM_API_KEY}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://ruleroute.pages.dev',
-      'X-Title': 'RuleRoute Watcher',
-    },
-    body: JSON.stringify({
-      model: LLM_MODEL,
-      temperature: 0.1,
-      max_tokens: 400,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        {
-          role: 'user',
-          content: `Source: ${source.name}\nMatched keyword: ${item.matched_keyword}\nTitle: ${item.title}\nURL: ${item.url}`,
+  let raw = '';
+  for (let i = 0; i < LLM_TARGETS.length; i += 1) {
+    const target = LLM_TARGETS[i];
+    try {
+      const res = await fetch(`${target.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${target.apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://ruleroute.pages.dev',
+          'X-Title': 'RuleRoute Watcher',
         },
-      ],
-    }),
-  });
+        body: JSON.stringify({
+          model: target.model,
+          temperature: 0.1,
+          max_tokens: 400,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            {
+              role: 'user',
+              content: `Source: ${source.name}\nMatched keyword: ${item.matched_keyword}\nTitle: ${item.title}\nURL: ${item.url}`,
+            },
+          ],
+        }),
+      });
+      if (!res.ok) {
+        console.warn(`LLM target #${i + 1} (${target.baseUrl}) failed (${res.status}) for "${item.title}".`);
+        continue;
+      }
+      const data = await res.json();
+      const content = data.choices?.[0]?.message?.content?.trim() || '';
+      if (content) {
+        raw = content;
+        break;
+      }
+    } catch (err) {
+      console.warn(`LLM target #${i + 1} (${target.baseUrl}) error: ${err.message}`);
+    }
+  }
 
-  if (!res.ok) {
-    console.warn(`LLM summarization failed (${res.status}) for "${item.title}". Using fallback draft.`);
+  if (!raw) {
+    console.warn(`All LLM targets failed for "${item.title}". Using fallback draft.`);
     return {
       category: source.defaultCategory,
       title: item.title.slice(0, 180),
@@ -212,8 +249,6 @@ async function summarizeWithLLM(item, source) {
     };
   }
 
-  const data = await res.json();
-  const raw = data.choices?.[0]?.message?.content?.trim() || '';
   const jsonText = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
 
   try {

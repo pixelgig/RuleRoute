@@ -1,5 +1,6 @@
 import type { ChatCitation, ChatMode, ChatRequest, ChatResponse, Env } from '../types';
 import { buildFtsQuery, jsonResponse } from '../lib/fts';
+import { buildLlmTargets, callLlmWithFailover } from '../lib/llm';
 
 const NO_RULE_FALLBACK = "I don't have a verified rule for that on this site yet.";
 
@@ -150,54 +151,42 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return jsonResponse(emptyResponse, 200);
   }
 
-  if (!env.LLM_API_KEY) {
+  const targets = buildLlmTargets(env);
+  if (targets.length === 0) {
     return jsonResponse(
       { error: 'LLM_API_KEY is not configured on this deployment.' },
       503
     );
   }
 
-  const baseUrl = (env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
-  const model = env.LLM_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
   const systemPrompt = buildSystemPrompt(mode, language);
   const contextBlock = buildContextBlock(results, mode === 'driver' || language === 'hi');
 
-  const llmRes = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.LLM_API_KEY}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://ruleroute.pages.dev',
-      'X-Title': 'RuleRoute',
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.1,
-      max_tokens: mode === 'driver' ? 260 : 480,
-      messages: [
+  let rawAnswer = NO_RULE_FALLBACK;
+  try {
+    const llmResult = await callLlmWithFailover(
+      targets,
+      [
         { role: 'system', content: systemPrompt },
         {
           role: 'user',
           content: `VERIFIED SITE CONTEXT:\n${contextBlock}\n\nUSER QUESTION: ${query}`,
         },
       ],
-    }),
-  });
-
-  if (!llmRes.ok) {
-    const errText = await llmRes.text().catch(() => '');
-    console.error('LLM API error:', llmRes.status, errText.slice(0, 300));
+      {
+        temperature: 0.1,
+        maxTokens: mode === 'driver' ? 260 : 480,
+        title: 'RuleRoute',
+      }
+    );
+    rawAnswer = llmResult.content || NO_RULE_FALLBACK;
+  } catch (err) {
+    console.error('LLM failover exhausted:', err instanceof Error ? err.message : err);
     return jsonResponse(
       { error: 'The compliance assistant is temporarily unavailable. Please try again.' },
       502
     );
   }
-
-  const llmData = (await llmRes.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-
-  const rawAnswer = llmData.choices?.[0]?.message?.content?.trim() || NO_RULE_FALLBACK;
   const isUnanswered = rawAnswer.includes(NO_RULE_FALLBACK);
 
   const citations: ChatCitation[] = isUnanswered
