@@ -1,0 +1,354 @@
+<!-- Floating Chat Trigger + Slide-Over Site-Only RAG Drawer -->
+<div class="no-print">
+  <!-- Floating Button -->
+  <button
+    type="button"
+    id="open-chat-fab"
+    aria-label="Open RuleRoute compliance chat"
+    class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg ring-1 ring-slate-900/10 hover:bg-emerald-700 transition-colors cursor-pointer"
+  >
+    <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+    </svg>
+    <span>Ask Verified Rules</span>
+  </button>
+
+  <!-- Backdrop -->
+  <div
+    id="chat-backdrop"
+    class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] hidden"
+  ></div>
+
+  <!-- Drawer Panel -->
+  <aside
+    id="chat-drawer"
+    aria-label="RuleRoute site-only compliance assistant"
+    class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col translate-x-full transition-transform duration-200 ease-out"
+  >
+    <!-- Header -->
+    <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-900 text-white">
+      <div>
+        <h2 class="text-sm font-bold tracking-tight flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          RuleRoute Assistant
+        </h2>
+        <p class="text-[11px] text-slate-300">
+          Strictly answers from verified rules on this site
+        </p>
+      </div>
+      <button
+        type="button"
+        id="close-chat-btn"
+        aria-label="Close chat drawer"
+        class="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
+      >
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mode & Language Controls -->
+    <div class="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="Response mode">
+        <button
+          type="button"
+          data-mode="dispatcher"
+          class="chat-mode-btn px-2.5 py-1 rounded-md font-semibold bg-slate-900 text-white cursor-pointer transition-colors"
+        >
+          Dispatcher
+        </button>
+        <button
+          type="button"
+          data-mode="driver"
+          class="chat-mode-btn px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition-colors"
+        >
+          Driver
+        </button>
+      </div>
+
+      <div id="driver-lang-wrap" class="hidden inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="Driver language">
+        <button
+          type="button"
+          data-lang="en"
+          class="chat-lang-btn px-2 py-1 rounded-md font-medium bg-emerald-600 text-white cursor-pointer transition-colors"
+        >
+          EN
+        </button>
+        <button
+          type="button"
+          data-lang="hi"
+          class="chat-lang-btn px-2 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition-colors"
+        >
+          हिंदी
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900">
+        Ask any Indian transport compliance question (e-Way Bill, Part-B, Sec 129, LR, axle load).
+        If the site doesn't have a verified rule for it, I'll say so directly.
+      </div>
+
+      <!-- Quick prompts -->
+      <div id="chat-quick-prompts" class="space-y-1.5">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Quick checks</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="quick-prompt text-left rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/40 cursor-pointer transition-colors">
+            e-Way Bill validity for 400 km?
+          </button>
+          <button type="button" class="quick-prompt text-left rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/40 cursor-pointer transition-colors">
+            Minor vehicle number typo penalty?
+          </button>
+          <button type="button" class="quick-prompt text-left rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/40 cursor-pointer transition-colors">
+            Extend expiring EWB after breakdown?
+          </button>
+          <button type="button" class="quick-prompt text-left rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/40 cursor-pointer transition-colors">
+            Safe tandem axle load limit?
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Form -->
+    <form id="chat-form" class="p-3 border-t border-slate-200 bg-white flex items-end gap-2">
+      <textarea
+        id="chat-input"
+        rows="1"
+        maxlength="500"
+        placeholder="Ask about e-Way Bill, Sec 129, LR, axle load..."
+        class="flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+      ></textarea>
+      <button
+        type="submit"
+        id="chat-send-btn"
+        class="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+      >
+        Send
+      </button>
+    </form>
+  </aside>
+</div>
+
+<script>
+  const drawer = document.getElementById('chat-drawer');
+  const backdrop = document.getElementById('chat-backdrop');
+  const messagesEl = document.getElementById('chat-messages');
+  const form = document.getElementById('chat-form') as HTMLFormElement | null;
+  const input = document.getElementById('chat-input') as HTMLTextAreaElement | null;
+  const sendBtn = document.getElementById('chat-send-btn') as HTMLButtonElement | null;
+  const driverLangWrap = document.getElementById('driver-lang-wrap');
+  const quickPrompts = document.getElementById('chat-quick-prompts');
+
+  let currentMode: 'dispatcher' | 'driver' = 'dispatcher';
+  let currentLang: 'en' | 'hi' = 'en';
+
+  function openDrawer() {
+    drawer?.classList.remove('translate-x-full');
+    backdrop?.classList.remove('hidden');
+    setTimeout(() => input?.focus(), 180);
+  }
+
+  function closeDrawer() {
+    drawer?.classList.add('translate-x-full');
+    backdrop?.classList.add('hidden');
+  }
+
+  document.getElementById('open-chat-fab')?.addEventListener('click', openDrawer);
+  document.getElementById('open-chat-nav')?.addEventListener('click', openDrawer);
+  document.getElementById('close-chat-btn')?.addEventListener('click', closeDrawer);
+  backdrop?.addEventListener('click', closeDrawer);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeDrawer();
+  });
+
+  // Expose helper for rule detail / hero CTA buttons
+  window.addEventListener('open-ruleroute-chat', () => openDrawer());
+
+  // Mode toggle
+  document.querySelectorAll<HTMLButtonElement>('.chat-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.mode === 'driver' ? 'driver' : 'dispatcher';
+      currentMode = mode;
+      document.querySelectorAll<HTMLButtonElement>('.chat-mode-btn').forEach((b) => {
+        const active = b.dataset.mode === mode;
+        b.classList.toggle('bg-slate-900', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-600', !active);
+      });
+      if (driverLangWrap) {
+        driverLangWrap.classList.toggle('hidden', mode !== 'driver');
+      }
+    });
+  });
+
+  // Language toggle (Driver mode)
+  document.querySelectorAll<HTMLButtonElement>('.chat-lang-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lang = btn.dataset.lang === 'hi' ? 'hi' : 'en';
+      currentLang = lang;
+      document.querySelectorAll<HTMLButtonElement>('.chat-lang-btn').forEach((b) => {
+        const active = b.dataset.lang === lang;
+        b.classList.toggle('bg-emerald-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-600', !active);
+      });
+    });
+  });
+
+  function appendUserBubble(text: string) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flex justify-end';
+    const bubble = document.createElement('div');
+    bubble.className = 'max-w-[85%] rounded-2xl rounded-tr-sm bg-slate-900 px-3.5 py-2 text-sm text-white';
+    bubble.textContent = text;
+    wrapper.appendChild(bubble);
+    messagesEl?.appendChild(wrapper);
+    messagesEl?.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+  }
+
+  function appendLoadingBubble(): HTMLElement {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flex justify-start';
+    const bubble = document.createElement('div');
+    bubble.className = 'rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-500 animate-pulse';
+    bubble.textContent = 'Searching verified rules...';
+    wrapper.appendChild(bubble);
+    messagesEl?.appendChild(wrapper);
+    messagesEl?.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+    return wrapper;
+  }
+
+  interface Citation {
+    slug: string;
+    title: string;
+    rule_ref: string;
+    category: string;
+    effective_date: string;
+    source_url: string;
+  }
+
+  function appendBotBubble(answer: string, citations: Citation[], grounded: boolean) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flex justify-start';
+
+    const card = document.createElement('div');
+    card.className = `max-w-[92%] rounded-2xl rounded-tl-sm border p-3.5 text-sm leading-relaxed ${
+      grounded
+        ? 'border-slate-200 bg-white text-slate-800 shadow-xs'
+        : 'border-amber-200 bg-amber-50 text-amber-950'
+    }`;
+
+    const body = document.createElement('div');
+    body.className = 'whitespace-pre-line';
+    body.textContent = answer;
+    card.appendChild(body);
+
+    if (citations && citations.length > 0) {
+      const citeBox = document.createElement('div');
+      citeBox.className = 'mt-3 pt-2.5 border-t border-slate-100 space-y-1.5';
+
+      const label = document.createElement('p');
+      label.className = 'text-[10px] font-bold uppercase tracking-wider text-slate-400';
+      label.textContent = 'Verified Sources';
+      citeBox.appendChild(label);
+
+      citations.forEach((c) => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs';
+
+        const siteLink = document.createElement('a');
+        siteLink.href = `/rules/${encodeURIComponent(c.slug)}`;
+        siteLink.className = 'font-medium text-emerald-700 hover:underline';
+        siteLink.textContent = `${c.rule_ref} →`;
+
+        const pdfLink = document.createElement('a');
+        pdfLink.href = c.source_url;
+        pdfLink.target = '_blank';
+        pdfLink.rel = 'noopener noreferrer';
+        pdfLink.className = 'text-slate-500 hover:text-slate-800 underline underline-offset-2';
+        pdfLink.textContent = 'Official PDF/Portal';
+
+        row.appendChild(siteLink);
+        row.appendChild(pdfLink);
+        citeBox.appendChild(row);
+      });
+
+      card.appendChild(citeBox);
+    }
+
+    wrapper.appendChild(card);
+    messagesEl?.appendChild(wrapper);
+    messagesEl?.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+  }
+
+  async function sendQuestion(query: string) {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+
+    quickPrompts?.classList.add('hidden');
+    appendUserBubble(trimmed);
+    if (input) input.value = '';
+    if (sendBtn) sendBtn.disabled = true;
+
+    const loader = appendLoadingBubble();
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: trimmed,
+          mode: currentMode,
+          language: currentMode === 'driver' ? currentLang : 'en',
+        }),
+      });
+
+      loader.remove();
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Chat endpoint unavailable.' }));
+        appendBotBubble(
+          err.error || 'Unable to reach /api/chat right now. Deploy to Cloudflare Pages with D1 + LLM_API_KEY configured.',
+          [],
+          false
+        );
+        return;
+      }
+
+      const data = await res.json();
+      appendBotBubble(data.answer, data.citations || [], Boolean(data.grounded));
+    } catch {
+      loader.remove();
+      appendBotBubble(
+        'Could not connect to /api/chat. Run with Cloudflare Pages Functions (npm run pages:dev) or deploy to ruleroute.pages.dev.',
+        [],
+        false
+      );
+    } finally {
+      if (sendBtn) sendBtn.disabled = false;
+      input?.focus();
+    }
+  }
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    sendQuestion(input?.value || '');
+  });
+
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendQuestion(input.value);
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.quick-prompt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendQuestion(btn.textContent || '');
+    });
+  });
+</script>

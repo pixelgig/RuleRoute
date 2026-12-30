@@ -1,0 +1,31 @@
+{
+  "name": "ruleroute",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-cost, ad-free, transportation-centric compliance rulebook and live update tracker for Indian logistics.",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "db:init:local": "wrangler d1 execute transit-rules-db --local --file=./schema.sql",
+    "db:seed:local": "wrangler d1 execute transit-rules-db --local --file=./seed.sql",
+    "db:init:remote": "wrangler d1 execute transit-rules-db --remote --file=./schema.sql",
+    "db:seed:remote": "wrangler d1 execute transit-rules-db --remote --file=./seed.sql",
+    "pages:dev": "wrangler pages dev dist --d1=DB=transit-rules-db",
+    "deploy": "astro build && wrangler pages deploy dist"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "astro": "^5.7.0",
+    "tailwindcss": "^4.1.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@cloudflare/workers-types": "^4.20250401.0",
+    "typescript": "^5.8.0",
+    "wrangler": "^4.10.0"
+  }
+}

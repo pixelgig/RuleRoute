@@ -1,0 +1,18 @@
+name = "ruleroute"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-04-01"
+
+# Cloudflare D1 Database Binding
+# Create with: wrangler d1 create transit-rules-db
+# Then replace database_id below with the ID returned by Wrangler.
+[[d1_databases]]
+binding = "DB"
+database_name = "transit-rules-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Non-secret environment variables for the site-only RAG chatbot
+# Set LLM_API_KEY as an encrypted secret via:
+#   wrangler pages secret put LLM_API_KEY --project-name=ruleroute
+[vars]
+LLM_BASE_URL = "https://openrouter.ai/api/v1"
+LLM_MODEL = "meta-llama/llama-3.3-70b-instruct:free"

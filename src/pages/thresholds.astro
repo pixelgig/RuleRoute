@@ -1,0 +1,106 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SEED_THRESHOLDS } from '../data/seed';
+---
+
+<Layout
+  title="State-wise Intra-State e-Way Bill Thresholds — RuleRoute"
+  description="Lookup table for state-wise intra-state e-Way Bill consignment value limits across major Indian states."
+>
+  <section class="max-w-6xl mx-auto px-4 py-8 sm:py-10">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+      <div>
+        <a href="/" class="text-xs font-semibold text-slate-500 hover:text-slate-800">
+          ← Back to Rules
+        </a>
+        <h1 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          State-wise Intra-State e-Way Bill Thresholds
+        </h1>
+        <p class="mt-2 text-sm text-slate-600 max-w-2xl">
+          Inter-state movement always uses the <strong>₹50,000</strong> CGST Rule 138 threshold.
+          Use the table below for <strong>intra-state</strong> consignments within a single state.
+        </p>
+      </div>
+
+      <div class="w-full sm:w-72">
+        <label for="state-filter" class="sr-only">Filter by state name or code</label>
+        <input
+          id="state-filter"
+          type="search"
+          placeholder="Filter state (e.g. Maharashtra, DL)..."
+          class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+        />
+      </div>
+    </div>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-4 py-3 font-semibold">Code</th>
+              <th class="px-4 py-3 font-semibold">State / UT</th>
+              <th class="px-4 py-3 font-semibold">Intra-State Limit</th>
+              <th class="px-4 py-3 font-semibold">Notes</th>
+              <th class="px-4 py-3 font-semibold">Verified</th>
+              <th class="px-4 py-3 font-semibold">Source</th>
+            </tr>
+          </thead>
+          <tbody id="thresholds-body" class="divide-y divide-slate-100">
+            {SEED_THRESHOLDS.map((row) => (
+              <tr
+                class="threshold-row hover:bg-slate-50/70 transition-colors"
+                data-search={`${row.state_code} ${row.state_name} ${row.intrastate_limit} ${row.notes || ''}`.toLowerCase()}
+              >
+                <td class="px-4 py-3 font-mono text-xs font-bold text-slate-700">{row.state_code}</td>
+                <td class="px-4 py-3 font-semibold text-slate-900">{row.state_name}</td>
+                <td class="px-4 py-3">
+                  <span
+                    class={`inline-flex rounded-md px-2.5 py-0.5 text-xs font-bold ${
+                      row.intrastate_limit === '₹50,000'
+                        ? 'bg-slate-100 text-slate-800'
+                        : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                    }`}
+                  >
+                    {row.intrastate_limit}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-xs text-slate-600 max-w-md">{row.notes}</td>
+                <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">{row.last_verified_at}</td>
+                <td class="px-4 py-3 text-xs whitespace-nowrap">
+                  <a
+                    href={row.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-semibold text-emerald-700 hover:underline"
+                  >
+                    Portal ↗
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+      <strong>Note:</strong> Certain notified commodities (e.g., jewellery, handicraft, or state-specific
+      exempt items) have different rules. Always confirm with your state commercial tax notification
+      or dispatch supervisor before moving exempted/special goods.
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const input = document.getElementById('state-filter') as HTMLInputElement | null;
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('.threshold-row'));
+
+  input?.addEventListener('input', () => {
+    const q = (input.value || '').trim().toLowerCase();
+    rows.forEach((row) => {
+      const match = !q || (row.dataset.search || '').includes(q);
+      row.classList.toggle('hidden', !match);
+    });
+  });
+</script>

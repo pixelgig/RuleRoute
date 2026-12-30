@@ -1,0 +1,200 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { SEED_RULES } from '../../data/seed';
+import type { RuleRecord } from '../../lib/types';
+
+export function getStaticPaths() {
+  return SEED_RULES.map((rule) => ({
+    params: { slug: rule.slug },
+    props: { rule },
+  }));
+}
+
+interface Props {
+  rule: RuleRecord;
+}
+
+const { rule } = Astro.props;
+const related = SEED_RULES.filter(
+  (r) => r.category === rule.category && r.slug !== rule.slug
+).slice(0, 3);
+---
+
+<Layout title={`${rule.title} — RuleRoute`} description={rule.summary_plain}>
+  <article class="max-w-4xl mx-auto px-4 py-8 sm:py-10">
+    <!-- Breadcrumb & Print Controls -->
+    <div class="no-print flex flex-wrap items-center justify-between gap-3 mb-6">
+      <a href="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
+        ← Back to all rules
+      </a>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="window.print()"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Print Rule Proof
+        </button>
+        <a
+          href={rule.source_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+        >
+          Official PDF / Portal ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Printable Proof Sheet Container -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs print:border-slate-400 print:shadow-none">
+      <!-- Print-only header -->
+      <div class="hidden print:flex items-center justify-between border-b border-slate-300 pb-3 mb-5 text-xs text-slate-600">
+        <div>
+          <strong class="text-slate-900 text-sm">RuleRoute — Roadside Inspection Rule Proof</strong>
+          <div>ruleroute.pages.dev/rules/{rule.slug}</div>
+        </div>
+        <div class="text-right">
+          <div>Status: Verified</div>
+          <div>Last Verified: {rule.last_verified_at}</div>
+        </div>
+      </div>
+
+      <!-- Badges -->
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
+          {rule.category}
+        </span>
+        <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          Last Verified: {rule.last_verified_at}
+        </span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-tight">
+        {rule.title}
+      </h1>
+
+      <!-- Key Metadata Bar -->
+      <dl class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+        <div>
+          <dt class="font-semibold uppercase tracking-wider text-slate-400">Rule / Circular Ref</dt>
+          <dd class="mt-1 font-mono text-sm font-semibold text-slate-900">{rule.rule_ref}</dd>
+        </div>
+        <div>
+          <dt class="font-semibold uppercase tracking-wider text-slate-400">Effective Date</dt>
+          <dd class="mt-1 text-sm font-semibold text-slate-900">{rule.effective_date}</dd>
+        </div>
+        <div>
+          <dt class="font-semibold uppercase tracking-wider text-slate-400">Official Source</dt>
+          <dd class="mt-1">
+            <a
+              href={rule.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm font-semibold text-emerald-700 hover:underline break-all"
+            >
+              {new URL(rule.source_url).hostname} ↗
+            </a>
+          </dd>
+        </div>
+      </dl>
+
+      <!-- Current Verified Rule (Plain English) -->
+      <section class="mt-6">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">
+          Current Verified Rule (Plain English)
+        </h2>
+        <p class="text-base text-slate-800 leading-relaxed">
+          {rule.summary_plain}
+        </p>
+      </section>
+
+      <!-- Hindi Summary for Drivers -->
+      {rule.summary_hindi && (
+        <section class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            सरल हिंदी सारांश (Driver Checkpoint Summary)
+          </h2>
+          <p class="text-sm sm:text-base text-slate-800 leading-relaxed">
+            {rule.summary_hindi}
+          </p>
+        </section>
+      )}
+
+      <!-- Old Rule vs. New Rule Diff View -->
+      {rule.old_rule_note && (
+        <section class="mt-6">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            Old Rule vs. New Rule
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800 mb-1">
+                Previous / Superseded Practice
+              </div>
+              <p class="text-sm text-amber-950 leading-relaxed">
+                {rule.old_rule_note}
+              </p>
+            </div>
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-1">
+                Current Active Position ({rule.rule_ref})
+              </div>
+              <p class="text-sm text-emerald-950 leading-relaxed">
+                Effective <strong>{rule.effective_date}</strong>, follow the verified summary above and
+                keep the official source link handy during inspections.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <!-- Print Footer -->
+      <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>Official source: <span class="font-mono break-all">{rule.source_url}</span></span>
+        <span class="no-print">
+          <button
+            type="button"
+            id="rule-open-chat"
+            class="font-semibold text-emerald-700 hover:underline cursor-pointer"
+          >
+            Ask about this rule in chat →
+          </button>
+        </span>
+      </div>
+    </div>
+
+    <!-- Related Rules -->
+    {related.length > 0 && (
+      <section class="no-print mt-8">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">
+          More in {rule.category}
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {related.map((item) => (
+            <a
+              href={`/rules/${item.slug}`}
+              class="rounded-xl border border-slate-200 bg-white p-4 hover:border-emerald-400 transition-colors"
+            >
+              <div class="text-[11px] font-mono text-slate-500">{item.rule_ref}</div>
+              <div class="mt-1 text-sm font-semibold text-slate-900 leading-snug">{item.title}</div>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </article>
+</Layout>
+
+<script>
+  document.getElementById('rule-open-chat')?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('open-ruleroute-chat'));
+  });
+</script>
